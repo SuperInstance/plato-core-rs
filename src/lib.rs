@@ -6,7 +6,7 @@
 //! ## Quick Start
 //!
 //! ```rust
-//! use plato_core::{Room, AlarmOp};
+//! use si_plato_core::{Room, AlarmOp};
 //!
 //! let mut room = Room::new("engine_room", 0.2);
 //! room.add_sensor("coolant_temp_c", 90.0);
@@ -25,11 +25,10 @@ pub mod wire;
 // Re-export core types at crate root for convenience
 pub use room::Room;
 pub use wire::{
-    parse_command, format_ack, format_alarm_list, format_alarm_notification, format_bye,
-    format_error, format_help, format_history, format_subscribed, format_tick,
-    format_unsubscribed, format_welcome, AlarmEntry, Command, Response,
+    format_ack, format_alarm_list, format_alarm_notification, format_bye, format_error,
+    format_help, format_history, format_subscribed, format_tick, format_unsubscribed,
+    format_welcome, parse_command, AlarmEntry, Command, Response,
 };
-
 
 /// Default TCP port for PLATO wire protocol.
 pub const DEFAULT_PORT: u16 = 1234;
@@ -54,7 +53,10 @@ pub struct Sensor {
 impl Sensor {
     /// Create a new sensor with the given name and initial value.
     pub fn new(name: impl Into<String>, value: f64) -> Self {
-        Self { name: name.into(), value }
+        Self {
+            name: name.into(),
+            value,
+        }
     }
 }
 
@@ -70,7 +72,10 @@ pub struct Actuator {
 impl Actuator {
     /// Create a new actuator with the given name and initial value.
     pub fn new(name: impl Into<String>, value: f64) -> Self {
-        Self { name: name.into(), value }
+        Self {
+            name: name.into(),
+            value,
+        }
     }
 }
 
@@ -105,6 +110,8 @@ impl AlarmOp {
     }
 
     /// Parse an operator from a string token like `">"`, `"<="`, etc.
+    // Public API since 0.1.0; returns Option, so not `std::str::FromStr`.
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(op: &str) -> Option<Self> {
         match op.trim() {
             "<" => Some(AlarmOp::Lt),
@@ -212,11 +219,17 @@ impl TickSnapshot {
 
     /// Look up a sensor value by name.
     pub fn sensor(&self, name: &str) -> Option<f64> {
-        self.sensors.iter().find(|(n, _)| n == name).map(|(_, v)| *v)
+        self.sensors
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| *v)
     }
 
     /// Look up an actuator value by name.
     pub fn actuator(&self, name: &str) -> Option<f64> {
-        self.actuators.iter().find(|(n, _)| n == name).map(|(_, v)| *v)
+        self.actuators
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| *v)
     }
 }
