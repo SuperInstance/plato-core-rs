@@ -1,7 +1,7 @@
 //! Room lifecycle: tick loop, sensor reads, actuator writes, alarm checks,
 //! and history snapshotting.
 
-use crate::{Alarm, AlarmOp, Actuator, MAX_HISTORY, Sensor, TickSnapshot};
+use crate::{Actuator, Alarm, AlarmOp, Sensor, TickSnapshot, MAX_HISTORY};
 use std::collections::HashMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -81,7 +81,8 @@ impl Room {
     /// Add an actuator with the given initial value.
     pub fn add_actuator(&mut self, name: impl Into<String>, value: f64) {
         let name = name.into();
-        self.actuators.insert(name.clone(), Actuator::new(name, value));
+        self.actuators
+            .insert(name.clone(), Actuator::new(name, value));
     }
 
     /// Set an actuator's value. Returns `false` if the actuator doesn't exist.
@@ -118,7 +119,8 @@ impl Room {
         if cooldown_sec < 0.0 {
             panic!("cooldown_sec must be non-negative, got {}", cooldown_sec);
         }
-        self.alarms.push(Alarm::new(id_str, sensor, op, threshold, cooldown_sec));
+        self.alarms
+            .push(Alarm::new(id_str, sensor, op, threshold, cooldown_sec));
     }
 
     /// Remove an alarm by ID. Returns `true` if removed.
@@ -161,7 +163,7 @@ impl Room {
 
         // Store in history (with rolling buffer)
         self.history.push(snapshot.clone());
-        if self.history.len() >= MAX_HISTORY {
+        if self.history.len() > MAX_HISTORY {
             self.history.remove(0);
         }
 

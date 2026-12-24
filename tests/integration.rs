@@ -1,8 +1,8 @@
 //! Integration tests for PLATO Core room lifecycle and wire protocol.
 
-use plato_core::room::Room;
-use plato_core::wire::*;
-use plato_core::{AlarmOp, MAX_HISTORY, PROTOCOL_VERSION};
+use si_plato_core::room::Room;
+use si_plato_core::wire::*;
+use si_plato_core::{AlarmOp, MAX_HISTORY, PROTOCOL_VERSION};
 
 // ─── Room Lifecycle Tests ────────────────────────────────────────
 
@@ -100,14 +100,14 @@ fn test_alarm_with_missing_sensor() {
 #[test]
 fn test_all_alarm_operators() {
     let ops = [
-        (AlarmOp::Lt, 10.0, 5.0, true),   // 5 < 10
+        (AlarmOp::Lt, 10.0, 5.0, true), // 5 < 10
         (AlarmOp::Lt, 10.0, 15.0, false),
-        (AlarmOp::Gt, 10.0, 15.0, true),  // 15 > 10
+        (AlarmOp::Gt, 10.0, 15.0, true), // 15 > 10
         (AlarmOp::Gt, 10.0, 5.0, false),
-        (AlarmOp::Le, 10.0, 10.0, true),  // 10 <= 10
-        (AlarmOp::Ge, 10.0, 10.0, true),  // 10 >= 10
-        (AlarmOp::Eq, 10.0, 10.0, true),  // 10 == 10
-        (AlarmOp::Ne, 10.0, 11.0, true),  // 10 != 11
+        (AlarmOp::Le, 10.0, 10.0, true), // 10 <= 10
+        (AlarmOp::Ge, 10.0, 10.0, true), // 10 >= 10
+        (AlarmOp::Eq, 10.0, 10.0, true), // 10 == 10
+        (AlarmOp::Ne, 10.0, 11.0, true), // 10 != 11
         (AlarmOp::Ne, 10.0, 10.0, false),
     ];
 
@@ -132,7 +132,7 @@ fn test_protocol_version() {
 
 #[test]
 fn test_default_port() {
-    assert_eq!(plato_core::DEFAULT_PORT, 1234);
+    assert_eq!(si_plato_core::DEFAULT_PORT, 1234);
 }
 
 #[test]
@@ -160,7 +160,7 @@ fn test_welcome_message_format() {
 
 #[test]
 fn test_tick_response_matches_spec() {
-    let snap = plato_core::TickSnapshot {
+    let snap = si_plato_core::TickSnapshot {
         timestamp: 1749234437.0,
         seq: 42,
         sensors: vec![
@@ -186,13 +186,13 @@ fn test_tick_response_matches_spec() {
 #[test]
 fn test_history_response_matches_spec() {
     let snapshots = vec![
-        plato_core::TickSnapshot {
+        si_plato_core::TickSnapshot {
             timestamp: 1749234400.0,
             seq: 30,
             sensors: vec![("temp".into(), 90.0)],
             actuators: vec![],
         },
-        plato_core::TickSnapshot {
+        si_plato_core::TickSnapshot {
             timestamp: 1749234405.0,
             seq: 31,
             sensors: vec![("temp".into(), 92.0)],
@@ -233,7 +233,7 @@ fn test_alarm_set_ack_format() {
 
 #[test]
 fn test_alarm_notification_format() {
-    let snap = plato_core::TickSnapshot {
+    let snap = si_plato_core::TickSnapshot {
         timestamp: 1749234437.0,
         seq: 42,
         sensors: vec![
@@ -266,8 +266,12 @@ fn test_alarm_list_response_format() {
     assert!(v["alarms"].is_array());
     assert_eq!(v["alarms"].as_array().unwrap().len(), 2);
     // Alarms are in insertion order
-    let ids: Vec<&str> = v["alarms"].as_array().unwrap()
-        .iter().map(|a| a["id"].as_str().unwrap()).collect();
+    let ids: Vec<&str> = v["alarms"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["id"].as_str().unwrap())
+        .collect();
     assert!(ids.contains(&"bilge_high"));
     assert!(ids.contains(&"overheat"));
 }

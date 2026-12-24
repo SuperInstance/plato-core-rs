@@ -62,7 +62,7 @@ pub enum Command {
 ///
 /// # Examples
 /// ```
-/// use plato_core::wire::{parse_command, Command};
+/// use si_plato_core::wire::{parse_command, Command};
 ///
 /// assert_eq!(parse_command("tick"), Ok(Command::Tick));
 /// assert_eq!(parse_command("history 20"), Ok(Command::History(20)));
@@ -160,18 +160,16 @@ pub fn parse_command(line: &str) -> Result<Command, String> {
 /// parts = ["<id>", "<sensor>", "<op>", "<threshold>", "<cooldown>"]
 fn parse_alarm_set(parts: &[&str]) -> Result<Command, String> {
     if parts.len() != 5 {
-        return Err(
-            "usage: alarm set <id> <sensor> <op> <threshold> <cooldown>".into(),
-        );
+        return Err("usage: alarm set <id> <sensor> <op> <threshold> <cooldown>".into());
     }
     let id = parts[0].to_string();
     let sensor = parts[1].to_string();
     let op = AlarmOp::from_str(parts[2])
         .ok_or_else(|| format!("invalid comparison operator: {}", parts[2]))?;
-    let threshold = parse_f64(parts[3])
-        .ok_or_else(|| format!("invalid threshold: {}", parts[3]))?;
-    let cooldown_sec = parse_f64(parts[4])
-        .ok_or_else(|| format!("invalid cooldown: {}", parts[4]))?;
+    let threshold =
+        parse_f64(parts[3]).ok_or_else(|| format!("invalid threshold: {}", parts[3]))?;
+    let cooldown_sec =
+        parse_f64(parts[4]).ok_or_else(|| format!("invalid cooldown: {}", parts[4]))?;
 
     Ok(Command::AlarmSet {
         id,
@@ -207,10 +205,7 @@ pub enum Response {
         data: serde_json::Map<String, Value>,
     },
     /// `{"type":"history", ...}` — last N ticks.
-    History {
-        count: usize,
-        ticks: Vec<Value>,
-    },
+    History { count: usize, ticks: Vec<Value> },
     /// `{"type":"ack", ...}` — command acknowledgement.
     Ack {
         command: String,
@@ -228,9 +223,7 @@ pub enum Response {
         data: serde_json::Map<String, Value>,
     },
     /// `{"type":"alarm_list", ...}` — list of all alarms.
-    AlarmList {
-        alarms: Vec<AlarmEntry>,
-    },
+    AlarmList { alarms: Vec<AlarmEntry> },
     /// `{"type":"subscribed", ...}` — subscription confirmed.
     Subscribed { tick_hz: f64 },
     /// `{"type":"unsubscribed"}` — unsubscription confirmed.
@@ -358,11 +351,7 @@ pub fn format_alarm_list(room: &Room) -> Response {
 }
 
 /// Format a spontaneous alarm notification.
-pub fn format_alarm_notification(
-    id: &str,
-    triggered_at: f64,
-    snapshot: &TickSnapshot,
-) -> Response {
+pub fn format_alarm_notification(id: &str, triggered_at: f64, snapshot: &TickSnapshot) -> Response {
     let mut data = serde_json::Map::new();
     for (name, value) in &snapshot.sensors {
         data.insert(name.clone(), json!(*value));
@@ -451,7 +440,14 @@ pub fn cmd_alarm_list() -> String {
 
 /// Build an `alarm set` command string.
 pub fn cmd_alarm_set(id: &str, sensor: &str, op: AlarmOp, threshold: f64, cooldown: f64) -> String {
-    format!("alarm set {} {} {} {} {}", id, sensor, op.as_str(), threshold, cooldown)
+    format!(
+        "alarm set {} {} {} {} {}",
+        id,
+        sensor,
+        op.as_str(),
+        threshold,
+        cooldown
+    )
 }
 
 /// Build a `subscribe` command string.
@@ -552,8 +548,7 @@ mod tests {
             ("<=", AlarmOp::Le),
             (">=", AlarmOp::Ge),
         ] {
-            let cmd =
-                parse_command(&format!("alarm set a s {} 1 5", op_str)).unwrap();
+            let cmd = parse_command(&format!("alarm set a s {} 1 5", op_str)).unwrap();
             if let Command::AlarmSet { op, .. } = cmd {
                 assert_eq!(op, expected, "failed for operator {}", op_str);
             }
@@ -602,10 +597,7 @@ mod tests {
         let snap = TickSnapshot {
             timestamp: 1749234437.0,
             seq: 42,
-            sensors: vec![
-                ("coolant_temp_c".into(), 96.3),
-                ("bilge_cm".into(), 7.0),
-            ],
+            sensors: vec![("coolant_temp_c".into(), 96.3), ("bilge_cm".into(), 7.0)],
             actuators: vec![],
         };
         let resp = format_tick(&snap);
@@ -782,4 +774,3 @@ mod tests {
         }
     }
 }
-

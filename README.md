@@ -1,6 +1,6 @@
 # 🏛️ PLATO Core (Rust)
 
-![Crates.io](https://img.shields.io/crates/v/plato-core)
+![Crates.io](https://img.shields.io/crates/v/si-plato-core)
 ![Rust](https://img.shields.io/badge/rust-stable-orange)
 ![Tests](https://img.shields.io/badge/tests-40%2B-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
@@ -27,14 +27,14 @@ Part of [Working Animal Architecture](https://github.com/SuperInstance/AI-Writin
 ## Installation
 
 ```bash
-cargo add plato-core
+cargo add si-plato-core
 ```
 
 Or in `Cargo.toml`:
 
 ```toml
 [dependencies]
-plato-core = "0.1"
+si-plato-core = "0.1"
 ```
 
 ## Quick Start
@@ -42,7 +42,7 @@ plato-core = "0.1"
 ### Room with Sensors, Actuators, and Alarms
 
 ```rust
-use plato_core::{Room, AlarmOp};
+use si_plato_core::{Room, AlarmOp};
 
 let mut room = Room::new("engine_room", 0.2); // 0.2 Hz = 1 tick / 5s
 
@@ -68,7 +68,7 @@ println!("Tick {}: {} sensors, {} alarms fired",
 ### Wire Protocol — Parsing Commands
 
 ```rust
-use plato_core::wire::{parse_command, Command};
+use si_plato_core::wire::{parse_command, Command};
 
 match parse_command("actuator bilge_pump 1") {
     Ok(Command::Actuator { name, value }) => {
@@ -82,7 +82,8 @@ match parse_command("actuator bilge_pump 1") {
 ### Wire Protocol — Formatting Responses
 
 ```rust
-use plato_core::wire::{format_welcome, format_tick, format_error};
+use si_plato_core::wire::{format_welcome, format_tick, format_error};
+use si_plato_core::room::Room;
 
 let room = Room::new("engine_room", 0.2);
 
@@ -100,8 +101,8 @@ println!("{}", err.to_json_line());
 ### Command Builders (Agent-Side)
 
 ```rust
-use plato_core::wire::*;
-use plato_core::AlarmOp;
+use si_plato_core::wire::*;
+use si_plato_core::AlarmOp;
 
 let cmds = vec![
     cmd_tick(),
@@ -131,7 +132,7 @@ let cmds = vec![
 ### `AlarmOp` Operators
 
 ```rust
-use plato_core::AlarmOp;
+use si_plato_core::AlarmOp;
 
 AlarmOp::Lt  // less than
 AlarmOp::Gt  // greater than
@@ -255,7 +256,7 @@ cargo test room::
 
 | Aspect | Python | Rust |
 |--------|--------|------|
-| Package | `pip install plato-core` | `cargo add plato-core` |
+| Package | `pip install plato-core` | `cargo add si-plato-core` |
 | Repo | [plato-core](https://github.com/SuperInstance/plato-core) | [plato-core-rs](https://github.com/SuperInstance/plato-core-rs) (this) |
 | Wire protocol | ✅ Compatible | ✅ Compatible |
 | Dependencies | stdlib + serde | serde + serde_json |
