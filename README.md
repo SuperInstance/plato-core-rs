@@ -284,3 +284,26 @@ All implementations share the same PLATO wire protocol specification. An agent w
 ## License
 
 MIT
+
+## Install
+
+```sh
+cargo add si-plato-core
+```
+
+or in Cargo.toml:
+
+```toml
+[dependencies]
+si-plato-core = "0.1.2"
+```
+
+Latest release: **0.1.2** — [docs.rs](https://docs.rs/si-plato-core) · [source](https://github.com/SuperInstance/plato-core-rs) · [version history](#version-history)
+
+## Version history
+
+| Version | Released | What changed |
+|---|---|---|
+| 0.1.2 | 2026-12-25 | Released 2026-12-25. |
+| 0.1.1 | 2026-12-25 | Released 2026-12-25. |
+| 0.1.0 | 2026-07-12 | Released 2026-07-12. |
