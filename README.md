@@ -5,35 +5,18 @@
 ![Tests](https://img.shields.io/badge/tests-40%2B-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
-## Install
-
-```sh
-cargo add si-plato-core
-```
-
-or in Cargo.toml:
-
-```toml
-[dependencies]
-si-plato-core = "0.1.2"
-```
-
-Latest release: **0.1.2** — [docs.rs](https://docs.rs/si-plato-core) · [source](https://github.com/SuperInstance/plato-core-rs) · [version history](#version-history)
-
 ## Version history
+
+Latest release: **0.1.3** — [docs.rs](https://docs.rs/si-plato-core) · [source](https://github.com/SuperInstance/plato-core-rs) · [version history](#version-history)
 
 | Version | Released | What changed |
 |---|---|---|
+| 0.1.3 | 2026-12-25 | Released 2026-12-25. |
 | 0.1.2 | 2026-12-25 | Released 2026-12-25. |
 | 0.1.1 | 2026-12-25 | Released 2026-12-25. |
 | 0.1.0 | 2026-07-12 | Released 2026-07-12. |
 
 
-**Rust implementation of the PLATO Core protocol** — Room, Sensor, Actuator, Alarm, history buffer, and wire protocol parsing/formatting.
-
-PLATO is a lightweight, text-based, line-delimited protocol for agent-to-room communication. It's designed so that a human can type commands in a terminal, an LLM can parse responses without special tooling, and an ESP32 can generate responses in under 1KB of code.
-
----
 
 ## Philosophy
 
