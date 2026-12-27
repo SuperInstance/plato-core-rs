@@ -171,6 +171,9 @@ fn parse_alarm_set(parts: &[&str]) -> Result<Command, String> {
     let cooldown_sec =
         parse_f64(parts[4]).ok_or_else(|| format!("invalid cooldown: {}", parts[4]))?;
 
+    if cooldown_sec < 0.0 {
+        return Err(format!("invalid cooldown: {}", parts[4]));
+    }
     Ok(Command::AlarmSet {
         id,
         sensor,
@@ -189,7 +192,7 @@ fn parse_f64(s: &str) -> Option<f64> {
     if s.eq_ignore_ascii_case("false") || s == "0" {
         return Some(0.0);
     }
-    s.parse::<f64>().ok()
+    s.parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
 // ─── Response Types ──────────────────────────────────────────────
@@ -341,10 +344,18 @@ pub fn format_alarm_list(room: &Room) -> Response {
             condition: a.condition_string(),
             cooldown_sec: a.cooldown_sec,
             last_triggered: a.last_triggered,
-            state: match a.last_triggered {
-                Some(_) => "active".to_string(),
-                None => "idle".to_string(),
-            },
+            // What the current reading says, not whether it ever fired.
+            state: match room.sensor_value(&a.sensor) {
+                Some(v) if !v.is_nan() => {
+                    if a.op.evaluate(v, a.threshold) {
+                        "active"
+                    } else {
+                        "idle"
+                    }
+                }
+                _ => "unknown",
+            }
+            .to_string(),
         })
         .collect();
     Response::AlarmList { alarms }
@@ -386,7 +397,7 @@ pub fn format_help() -> Response {
             "history [N]".into(),
             "actuator <name> <value>".into(),
             "alarm list".into(),
-            "alarm set <id> <condition> <cooldown>".into(),
+            "alarm set <id> <sensor> <op> <threshold> <cooldown>".into(),
             "subscribe".into(),
             "unsubscribe".into(),
             "help".into(),
@@ -418,6 +429,14 @@ pub fn parse_response(line: &str) -> Response {
 
 // ─── Command Builders (agent-side) ───────────────────────────────
 
+/// What a builder returns for a name that cannot go on a line: empty, or with
+/// whitespace or control characters. [`parse_command`] refuses it.
+const REFUSED: &str = "refused-name";
+
+fn is_name(s: &str) -> bool {
+    !s.is_empty() && !s.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
 /// Build a `tick` command string.
 pub fn cmd_tick() -> String {
     "tick".into()
@@ -430,6 +449,9 @@ pub fn cmd_history(n: usize) -> String {
 
 /// Build an `actuator` command string.
 pub fn cmd_actuator(name: &str, value: f64) -> String {
+    if !is_name(name) {
+        return REFUSED.into();
+    }
     format!("actuator {} {}", name, value)
 }
 
@@ -440,6 +462,9 @@ pub fn cmd_alarm_list() -> String {
 
 /// Build an `alarm set` command string.
 pub fn cmd_alarm_set(id: &str, sensor: &str, op: AlarmOp, threshold: f64, cooldown: f64) -> String {
+    if !is_name(id) || !is_name(sensor) {
+        return REFUSED.into();
+    }
     format!(
         "alarm set {} {} {} {} {}",
         id,
@@ -583,7 +608,7 @@ mod tests {
 
     #[test]
     fn test_format_welcome() {
-        let room = Room::new("engine_room", 0.2);
+        let room = Room::new("engine_room", 0.2).unwrap();
         let resp = format_welcome(&room);
         let json = resp.to_json_line();
 
@@ -703,7 +728,7 @@ mod tests {
 
     #[test]
     fn test_format_alarm_list() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_alarm("overheat", "temp", AlarmOp::Gt, 95.0, 30.0);
         room.add_alarm("low_pressure", "pressure", AlarmOp::Lt, 3.0, 60.0);
 

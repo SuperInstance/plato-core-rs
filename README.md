@@ -7,14 +7,15 @@
 
 ## Version history
 
-Latest release: **0.1.3** — [docs.rs](https://docs.rs/si-plato-core) · [source](https://github.com/SuperInstance/plato-core-rs) · [version history](#version-history)
+Latest release: see crates.io — [docs.rs](https://docs.rs/si-plato-core) · [source](https://github.com/SuperInstance/plato-core-rs) · [version history](#version-history)
 
 | Version | Released | What changed |
 |---|---|---|
-| 0.1.3 | 2026-12-25 | Released 2026-12-25. |
-| 0.1.2 | 2026-12-25 | Released 2026-12-25. |
-| 0.1.1 | 2026-12-25 | Released 2026-12-25. |
-| 0.1.0 | 2026-07-12 | Released 2026-07-12. |
+| 0.2.0 | see crates.io | Non-finite numbers refused, no panics on bad input, alarm state follows the current reading. See CHANGELOG.md. |
+| 0.1.3 | see crates.io | see crates.io |
+| 0.1.2 | see crates.io | see crates.io |
+| 0.1.1 | see crates.io | see crates.io |
+| 0.1.0 | see crates.io | see crates.io |
 
 
 
@@ -25,6 +26,8 @@ Part of [Working Animal Architecture](https://github.com/SuperInstance/AI-Writin
 > *Type a command. Get a JSON line. That's the whole protocol.*
 
 ## Why PLATO?
+
+This crate is the room model and the wire format. It has no server: you bring the socket.
 
 1. A **human** can type commands in a terminal (`nc localhost 1234`)
 2. An **LLM** can parse responses without special tooling
@@ -41,7 +44,7 @@ Or in `Cargo.toml`:
 
 ```toml
 [dependencies]
-si-plato-core = "0.1"
+si-plato-core = "0.2"
 ```
 
 ## Quick Start
@@ -51,7 +54,7 @@ si-plato-core = "0.1"
 ```rust
 use si_plato_core::{Room, AlarmOp};
 
-let mut room = Room::new("engine_room", 0.2); // 0.2 Hz = 1 tick / 5s
+let mut room = Room::new("engine_room", 0.2).unwrap(); // 0.2 Hz = 1 tick / 5s
 
 // Register sensors
 room.add_sensor("coolant_temp_c", 90.0);
@@ -92,7 +95,7 @@ match parse_command("actuator bilge_pump 1") {
 use si_plato_core::wire::{format_welcome, format_tick, format_error};
 use si_plato_core::room::Room;
 
-let room = Room::new("engine_room", 0.2);
+let room = Room::new("engine_room", 0.2).unwrap();
 
 // Welcome message (sent on connect)
 let welcome = format_welcome(&room);
@@ -191,15 +194,15 @@ Full spec: [PLATO_WIRE_PROTOCOL.md](https://github.com/SuperInstance/AI-Writings
 
 | Method | Description |
 |--------|-------------|
-| `Room::new(id, tick_hz)` | Create a room with given ID and tick frequency |
+| `Room::new(id, tick_hz)` | Create a room; an error unless the frequency is positive and finite |
 | `room.add_sensor(name, value)` | Register a sensor |
 | `room.add_actuator(name, value)` | Register an actuator |
-| `room.add_alarm(id, sensor, op, threshold, cooldown)` | Register an alarm rule |
+| `room.add_alarm(id, sensor, op, threshold, cooldown)` | Register an alarm rule; `false` if refused |
 | `room.tick()` | Execute one tick, return snapshot |
 | `room.tick_and_check()` | Execute tick and return triggered alarms |
 | `room.set_actuator(name, value)` | Update an actuator value |
-| `room.history(n)` | Get last N tick snapshots |
-| `room.alarms()` | List all alarms |
+| `room.last_n_ticks(n)` | Get last N tick snapshots |
+| `room.alarms` | All alarms |
 
 ### `wire` Module
 
@@ -238,9 +241,9 @@ Full spec: [PLATO_WIRE_PROTOCOL.md](https://github.com/SuperInstance/AI-Writings
 
 ```
 src/
-├── lib.rs    # Core types: Sensor, Actuator, AlarmOp, Room, TickSnapshot
-└── wire/
-    └── mod.rs  # Protocol: parse_command, format_*, Command, Response, cmd_*
+├── lib.rs    # Core types: Sensor, Actuator, Alarm, AlarmOp, TickSnapshot
+├── room.rs   # Room
+└── wire.rs   # Protocol: parse_command, format_*, Command, Response, cmd_*
 ```
 
 ## Testing
@@ -265,10 +268,10 @@ cargo test room::
 |--------|--------|------|
 | Package | `pip install plato-core` | `cargo add si-plato-core` |
 | Repo | [plato-core](https://github.com/SuperInstance/plato-core) | [plato-core-rs](https://github.com/SuperInstance/plato-core-rs) (this) |
-| Wire protocol | ✅ Compatible | ✅ Compatible |
+| Wire protocol | PLATO | PLATO (not tested against Python here) |
 | Dependencies | stdlib + serde | serde + serde_json |
 
-All implementations share the same PLATO wire protocol specification. An agent written in Python can connect to a room written in Rust, and vice versa.
+All implementations share the same PLATO wire protocol specification.
 
 ### Related PLATO Implementations
 - **Python** — [plato-core](https://github.com/SuperInstance/plato-core)
