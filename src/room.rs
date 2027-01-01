@@ -33,9 +33,13 @@ pub struct Room {
 
 impl Room {
     /// Create a new room with the given name and tick frequency.
-    pub fn new(name: impl Into<String>, tick_hz: f64) -> Self {
-        assert!(tick_hz > 0.0, "tick_hz must be positive, got {}", tick_hz);
-        Self {
+    pub fn new(name: impl Into<String>, tick_hz: f64) -> Result<Self, String> {
+        if !(tick_hz > 0.0 && tick_hz.is_finite()) {
+            return Err(format!(
+                "tick_hz must be positive and finite, got {tick_hz}"
+            ));
+        }
+        Ok(Self {
             name: name.into(),
             tick_hz,
             sensors: HashMap::new(),
@@ -43,7 +47,7 @@ impl Room {
             alarms: Vec::new(),
             history: Vec::new(),
             seq: 0,
-        }
+        })
     }
 
     // ─── Sensor Management ───────────────────────────────
@@ -87,6 +91,9 @@ impl Room {
 
     /// Set an actuator's value. Returns `false` if the actuator doesn't exist.
     pub fn set_actuator(&mut self, name: &str, value: f64) -> bool {
+        if !value.is_finite() {
+            return false;
+        }
         if let Some(a) = self.actuators.get_mut(name) {
             a.value = value;
             true
@@ -102,7 +109,9 @@ impl Room {
 
     // ─── Alarm Management ────────────────────────────────
 
-    /// Add an alarm rule to the room.
+    /// Add an alarm. `false`, and nothing added, if the id is taken, the
+    /// threshold is not finite or the cooldown is negative or not finite.
+    /// An alarm never fires on a reading that is NaN.
     pub fn add_alarm(
         &mut self,
         id: impl Into<String>,
@@ -110,17 +119,15 @@ impl Room {
         op: AlarmOp,
         threshold: f64,
         cooldown_sec: f64,
-    ) {
+    ) -> bool {
         let id_str = id.into();
-        // Reject duplicate alarm IDs
-        if self.alarms.iter().any(|a| a.id == id_str) {
-            return; // Silent no-op for duplicate — caller should remove first
-        }
-        if cooldown_sec < 0.0 {
-            panic!("cooldown_sec must be non-negative, got {}", cooldown_sec);
+        let valid = threshold.is_finite() && cooldown_sec.is_finite() && cooldown_sec >= 0.0;
+        if !valid || self.alarms.iter().any(|a| a.id == id_str) {
+            return false;
         }
         self.alarms
             .push(Alarm::new(id_str, sensor, op, threshold, cooldown_sec));
+        true
     }
 
     /// Remove an alarm by ID. Returns `true` if removed.
@@ -187,7 +194,8 @@ impl Room {
                     // Check cooldown
                     let can_fire = match alarm.last_triggered {
                         None => true,
-                        Some(last) => (now - last) >= alarm.cooldown_sec,
+                        // A clock that stepped back must not silence the alarm.
+                        Some(last) => now < last || (now - last) >= alarm.cooldown_sec,
                     };
 
                     if can_fire {
@@ -262,7 +270,7 @@ mod tests {
 
     #[test]
     fn test_room_creation() {
-        let room = Room::new("engine", 0.2);
+        let room = Room::new("engine", 0.2).unwrap();
         assert_eq!(room.name, "engine");
         assert!((room.tick_hz - 0.2).abs() < f64::EPSILON);
         assert!(room.sensors.is_empty());
@@ -273,7 +281,7 @@ mod tests {
 
     #[test]
     fn test_sensor_management() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_sensor("temp", 50.0);
 
         assert_eq!(room.sensor_value("temp"), Some(50.0));
@@ -285,7 +293,7 @@ mod tests {
 
     #[test]
     fn test_actuator_management() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_actuator("pump", 0.0);
 
         assert_eq!(room.actuator_value("pump"), Some(0.0));
@@ -296,7 +304,7 @@ mod tests {
 
     #[test]
     fn test_tick_increments_seq() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_sensor("temp", 90.0);
 
         let s1 = room.tick();
@@ -309,7 +317,7 @@ mod tests {
 
     #[test]
     fn test_history_buffer() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_sensor("x", 1.0);
 
         for _ in 0..5 {
@@ -325,7 +333,7 @@ mod tests {
 
     #[test]
     fn test_alarm_trigger() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_sensor("temp", 90.0);
         room.add_alarm("overheat", "temp", AlarmOp::Gt, 95.0, 30.0);
 
@@ -344,7 +352,7 @@ mod tests {
 
     #[test]
     fn test_alarm_cooldown() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_sensor("temp", 100.0);
         room.add_alarm("overheat", "temp", AlarmOp::Gt, 95.0, 30.0);
 
@@ -361,7 +369,7 @@ mod tests {
 
     #[test]
     fn test_tick_and_check() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_sensor("pressure", 5.0);
         room.add_alarm("low_pressure", "pressure", AlarmOp::Lt, 3.0, 60.0);
 
@@ -378,7 +386,7 @@ mod tests {
 
     #[test]
     fn test_alarm_removal() {
-        let mut room = Room::new("test", 1.0);
+        let mut room = Room::new("test", 1.0).unwrap();
         room.add_alarm("a1", "temp", AlarmOp::Gt, 50.0, 10.0);
         room.add_alarm("a2", "temp", AlarmOp::Lt, 10.0, 10.0);
 

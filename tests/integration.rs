@@ -8,7 +8,7 @@ use si_plato_core::{AlarmOp, MAX_HISTORY, PROTOCOL_VERSION};
 
 #[test]
 fn test_full_room_lifecycle() {
-    let mut room = Room::new("engine_room", 0.2);
+    let mut room = Room::new("engine_room", 0.2).unwrap();
 
     // Setup
     room.add_sensor("coolant_temp_c", 85.0);
@@ -57,7 +57,7 @@ fn test_full_room_lifecycle() {
 
 #[test]
 fn test_history_retention() {
-    let mut room = Room::new("test", 10.0);
+    let mut room = Room::new("test", 10.0).unwrap();
     room.add_sensor("x", 0.0);
 
     // Fill beyond MAX_HISTORY
@@ -74,7 +74,7 @@ fn test_history_retention() {
 
 #[test]
 fn test_multiple_alarms_same_sensor() {
-    let mut room = Room::new("test", 1.0);
+    let mut room = Room::new("test", 1.0).unwrap();
     room.add_sensor("temp", 50.0);
 
     room.add_alarm("too_cold", "temp", AlarmOp::Lt, 40.0, 10.0);
@@ -89,7 +89,7 @@ fn test_multiple_alarms_same_sensor() {
 
 #[test]
 fn test_alarm_with_missing_sensor() {
-    let mut room = Room::new("test", 1.0);
+    let mut room = Room::new("test", 1.0).unwrap();
     room.add_alarm("phantom", "nonexistent", AlarmOp::Gt, 50.0, 10.0);
 
     let snap = room.tick();
@@ -137,7 +137,7 @@ fn test_default_port() {
 
 #[test]
 fn test_welcome_message_format() {
-    let mut room = Room::new("engine_room", 0.2);
+    let mut room = Room::new("engine_room", 0.2).unwrap();
     room.add_sensor("coolant_temp_c", 90.0);
     room.add_sensor("rpm", 1800.0);
 
@@ -255,7 +255,7 @@ fn test_alarm_notification_format() {
 
 #[test]
 fn test_alarm_list_response_format() {
-    let mut room = Room::new("engine", 0.2);
+    let mut room = Room::new("engine", 0.2).unwrap();
     room.add_alarm("overheat", "coolant_temp_c", AlarmOp::Gt, 95.0, 30.0);
     room.add_alarm("bilge_high", "bilge_cm", AlarmOp::Gt, 10.0, 60.0);
 
@@ -317,7 +317,7 @@ fn test_help_response_format() {
 
 #[test]
 fn test_empty_room_tick() {
-    let mut room = Room::new("empty", 1.0);
+    let mut room = Room::new("empty", 1.0).unwrap();
     let snap = room.tick();
 
     assert_eq!(snap.seq, 1);
@@ -327,7 +327,7 @@ fn test_empty_room_tick() {
 
 #[test]
 fn test_history_with_no_ticks() {
-    let room = Room::new("test", 1.0);
+    let room = Room::new("test", 1.0).unwrap();
     let ticks = room.last_n_ticks(10);
     assert!(ticks.is_empty());
     assert!(room.latest_tick().is_none());
@@ -335,7 +335,7 @@ fn test_history_with_no_ticks() {
 
 #[test]
 fn test_clear_history() {
-    let mut room = Room::new("test", 1.0);
+    let mut room = Room::new("test", 1.0).unwrap();
     room.add_sensor("x", 1.0);
     room.tick();
     room.tick();
@@ -348,7 +348,7 @@ fn test_clear_history() {
 
 #[test]
 fn test_alarm_cooldown_recovery() {
-    let mut room = Room::new("test", 1.0);
+    let mut room = Room::new("test", 1.0).unwrap();
     room.add_sensor("temp", 100.0);
     // Very short cooldown for testing
     room.add_alarm("hot", "temp", AlarmOp::Gt, 50.0, 0.0);
@@ -388,7 +388,7 @@ fn test_parse_command_edge_cases() {
 #[test]
 fn test_full_session_simulation() {
     // Simulate a complete session flow
-    let mut room = Room::new("factory_floor", 1.0);
+    let mut room = Room::new("factory_floor", 1.0).unwrap();
     room.add_sensor("temperature", 20.0);
     room.add_sensor("humidity", 50.0);
     room.add_actuator("heater", 0.0);

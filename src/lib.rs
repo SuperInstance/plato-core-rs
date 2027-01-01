@@ -8,7 +8,7 @@
 //! ```rust
 //! use si_plato_core::{Room, AlarmOp};
 //!
-//! let mut room = Room::new("engine_room", 0.2);
+//! let mut room = Room::new("engine_room", 0.2).unwrap();
 //! room.add_sensor("coolant_temp_c", 90.0);
 //! room.add_actuator("radiator_fan", 0.0);
 //! room.add_alarm("overheat", "coolant_temp_c", AlarmOp::Gt, 95.0, 30.0);
@@ -102,8 +102,10 @@ impl AlarmOp {
         match self {
             AlarmOp::Lt => sensor < threshold,
             AlarmOp::Gt => sensor > threshold,
-            AlarmOp::Eq => (sensor - threshold).abs() < f64::EPSILON,
-            AlarmOp::Ne => (sensor - threshold).abs() >= f64::EPSILON,
+            AlarmOp::Eq => sensor == threshold || (sensor - threshold).abs() < f64::EPSILON,
+            AlarmOp::Ne => {
+                !sensor.is_nan() && !threshold.is_nan() && !AlarmOp::Eq.evaluate(sensor, threshold)
+            }
             AlarmOp::Le => sensor <= threshold,
             AlarmOp::Ge => sensor >= threshold,
         }
