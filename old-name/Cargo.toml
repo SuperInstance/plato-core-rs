@@ -1,0 +1,16 @@
+[package]
+name = "plato-core"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "A room of sensors, actuators and alarms, with a line protocol. Renamed: this crate re-exports si-plato-core."
+repository = "https://github.com/SuperInstance/plato-core-rs"
+readme = "README.md"
+keywords = ["plato", "protocol", "iot", "sensor", "automation"]
+categories = ["embedded", "data-structures"]
+
+[dependencies]
+si-plato-core = { version = "0.2", path = ".." }
+
+# On its own, so that the main crate builds and packages without it.
+[workspace]
